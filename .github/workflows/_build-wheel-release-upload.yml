@@ -60,6 +60,7 @@ jobs:
     uses: ./.github/workflows/_check-tag-privilege.yml
     with:
       maintainer_github_username: ${{ inputs.maintainer_github_username }}
+      release_branch: ${{ inputs.release_branch }}
 
   check-pat-token-validity:
     uses: ./.github/workflows/_check-pat-token-validity.yml
