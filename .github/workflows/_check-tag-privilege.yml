@@ -7,6 +7,11 @@ on:
         description: 'GitHub admin authorized for GitHub/PyPI release'
         required: true
         type: string
+      release_branch:
+        description: 'Branch to release from. If not provided, will default to main'
+        default: main
+        required: false
+        type: string
 
 jobs:
   check-tag:
@@ -23,6 +28,35 @@ jobs:
             echo "Invalid tag: $TAG_NAME"
             exit 1
           fi
+
+  check-tag-on-release-branch:
+    # A full release commits the updated CHANGELOG.rst to the release branch
+    # and moves the tag there, so the tag must point at the head of that
+    # branch. Otherwise the changelog commit fails or the release notes are
+    # built from stale news items. Pre-releases do not touch the branch.
+    if: ${{ !contains(github.ref, 'rc') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag points at the head of ${{ inputs.release_branch }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BRANCH: ${{ inputs.release_branch }}
+        run: |
+          TAG_NAME=${GITHUB_REF#refs/tags/}
+          BRANCH_HEAD=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_BRANCH}" --jq .sha)
+          if [ "$BRANCH_HEAD" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $TAG_NAME is not on the latest commit of the $RELEASE_BRANCH branch."
+            echo "The tag points at commit $GITHUB_SHA, but the latest commit on $RELEASE_BRANCH is $BRANCH_HEAD."
+            echo "This usually happens when the tag is made on a feature branch, or before the last pull request is merged."
+            echo "To fix this, merge all pull requests for the release, then delete the tag and create it again on $RELEASE_BRANCH:"
+            echo "  git push upstream :refs/tags/$TAG_NAME"
+            echo "  git tag -d $TAG_NAME"
+            echo "  git checkout $RELEASE_BRANCH && git pull upstream $RELEASE_BRANCH"
+            echo "  git tag $TAG_NAME"
+            echo "  git push upstream $TAG_NAME"
+            exit 1
+          fi
+          echo "Tag $TAG_NAME is on the latest commit of $RELEASE_BRANCH ($BRANCH_HEAD)."
 
   check-privilege:
     runs-on: ubuntu-latest

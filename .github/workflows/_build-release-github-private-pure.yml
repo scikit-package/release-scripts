@@ -42,6 +42,7 @@ jobs:
     uses: scikit-package/release-scripts/.github/workflows/_check-tag-privilege.yml@v0
     with:
       maintainer_github_username: ${{ inputs.maintainer_github_username }}
+      release_branch: ${{ inputs.release_branch }}
 
   get-python-versions:
     uses: scikit-package/release-scripts/.github/workflows/_get-python-versions.yml@v0
