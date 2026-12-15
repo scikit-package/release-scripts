@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # Keep the third-party actions used by the reusable workflows up to date.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "ci"
+    # Open one pull request for all action updates.
+    groups:
+      actions:
+        patterns:
+          - "*"
+    # Wait a week after an action is released before proposing it.
+    cooldown:
+      default-days: 7
