@@ -47,7 +47,7 @@ jobs:
           activate-environment: sdist
           channels: conda-forge
           auto-update-conda: true
-          auto-activate-base: false
+          auto-activate: false
           python-version: ${{ inputs.latest_python_version }}
 
       - name: Conda config
@@ -97,7 +97,7 @@ jobs:
           activate-environment: build
           channels: conda-forge
           auto-update-conda: true
-          auto-activate-base: false
+          auto-activate: false
           python-version: ${{ matrix.python }}
 
       - name: Conda config
@@ -216,7 +216,7 @@ jobs:
           activate-environment: test
           channels: conda-forge
           auto-update-conda: true
-          auto-activate-base: false
+          auto-activate: false
           python-version: ${{ matrix.python }}
 
       - name: Conda config
