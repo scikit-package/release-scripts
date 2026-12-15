@@ -14,6 +14,10 @@ on:
 # then commit the change to main before tagging a release.
 # ─────────────────────────────────────────────────────────────────────────────
 
+# The release creates a GitHub release and pushes the docs to gh-pages.
+permissions:
+  contents: write
+
 jobs:
   # Option 1 (default): Release to GitHub, publish to PyPI, and deploy docs.
   #
