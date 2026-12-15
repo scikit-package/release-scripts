@@ -72,4 +72,3 @@ re-created on the given branch instead of always on ``main``.
 
 * Declare the ``GITHUB_TOKEN`` permissions each caller workflow template needs, so workflows no longer depend on the repository or organization default and get no more access than they use.
 * Download the news-check and changelog helper scripts at the commit of the reusable workflow that runs them, instead of from the ``main`` or ``v0`` branch, so a caller that pins a workflow to a commit or tag also pins the scripts it runs.
-
