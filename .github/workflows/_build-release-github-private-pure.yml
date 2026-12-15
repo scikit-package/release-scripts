@@ -39,13 +39,13 @@ on:
 
 jobs:
   check-tag-privilege:
-    uses: scikit-package/release-scripts/.github/workflows/_check-tag-privilege.yml@v0
+    uses: ./.github/workflows/_check-tag-privilege.yml
     with:
       maintainer_github_username: ${{ inputs.maintainer_github_username }}
       release_branch: ${{ inputs.release_branch }}
 
   get-python-versions:
-    uses: scikit-package/release-scripts/.github/workflows/_get-python-versions.yml@v0
+    uses: ./.github/workflows/_get-python-versions.yml
     with:
       python_versions: ${{ inputs.python_versions }}
 

@@ -5,7 +5,7 @@ on:
 
 jobs:
   get-python-version:
-    uses: scikit-package/release-scripts/.github/workflows/_get-python-version-latest.yml@v0
+    uses: scikit-package/release-scripts/.github/workflows/_get-python-version-latest.yml@{{ VERSION/v0 }}
     with:
       python_version: 0
 
