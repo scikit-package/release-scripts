@@ -1,0 +1,29 @@
+name: Release on Tag
+
+# Release release-scripts itself with its own reusable workflows, taken from
+# the tagged commit. Push a tag such as 0.1.0, or 0.1.0-rc.0 for a pre-release.
+on:
+  push:
+    tags:
+      - "*" # The tag format and release privilege are verified in _check-tag-privilege.yml
+
+# The release creates a GitHub release.
+permissions:
+  contents: write
+
+jobs:
+  check-tag-privilege:
+    uses: ./.github/workflows/_check-tag-privilege.yml
+    with:
+      maintainer_github_username: sbillinge
+
+  check-pat-token-validity:
+    uses: ./.github/workflows/_check-pat-token-validity.yml
+    secrets:
+      PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+
+  release-github:
+    needs: [check-tag-privilege, check-pat-token-validity]
+    uses: ./.github/workflows/_release-github.yml
+    secrets:
+      PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
