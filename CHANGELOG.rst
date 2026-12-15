@@ -4,6 +4,27 @@ Release notes
 
 .. current developments
 
+0.2.0
+=====
+
+**Added:**
+
+* Add ``.github/dependabot.yml`` so Dependabot opens one pull request a month that updates the third-party actions used by the reusable workflows.
+
+**Changed:**
+
+* Update the third-party actions to their latest releases: ``actions/checkout`` v7, ``actions/setup-python`` v7, ``actions/upload-artifact`` v7, ``actions/download-artifact`` v8, ``codecov/codecov-action`` v7, ``conda-incubator/setup-miniconda`` v4, ``softprops/action-gh-release`` v3, ``stefanzweifel/git-auto-commit-action`` v7 and ``peaceiris/actions-gh-pages`` v4.1.0. These run on Node 24. ``pypa/cibuildwheel`` stays at v4.3.5.
+
+**Fixed:**
+
+* Use the ``auto-activate`` input of ``conda-incubator/setup-miniconda`` instead of the deprecated ``auto-activate-base``, which printed a deprecation warning on every run.
+* Fix the ``build-and-publish-docs-on-dispatch.yml`` template, which failed with ``Error from function 'fromJSON': empty input`` because the ``docs`` job read the output of a job it did not depend on. The template now passes ``python_version: 0`` and ``_release-docs.yml`` finds the latest Python version itself.
+
+**Security:**
+
+* Pin every third-party action to the commit of its release, with the version in a comment, so a moved tag cannot change the code the workflows run.
+
+
 0.1.0
 =====
 
