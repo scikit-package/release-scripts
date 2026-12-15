@@ -1,14 +1,14 @@
 name: Check for News
 
 on:
-  pull_request_target:
+  pull_request:
     branches:
       - main # GitHub does not evaluate expressions in trigger filters; edit this value if your base branch is not main
 
-# The check reads the PR's files and comments on the PR.
+# The check only reads the list of files in the PR.
 permissions:
   contents: read
-  pull-requests: write
+  pull-requests: read
 
 jobs:
   check-news-item:
