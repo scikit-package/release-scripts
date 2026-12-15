@@ -79,7 +79,7 @@ jobs:
           activate-environment: test
           channels: conda-forge
           auto-update-conda: true
-          auto-activate-base: false
+          auto-activate: false
           python-version: ${{ matrix.python-version }}
 
       - name: Conda config
