@@ -165,7 +165,7 @@ jobs:
       - name: Update CHANGELOG.rst
         if: ${{ !contains(github.ref, 'rc') }}
         run: |
-          wget https://raw.githubusercontent.com/scikit-package/release-scripts/v0/.github/workflows/update-changelog.py
+          wget https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/update-changelog.py
           python update-changelog.py "$TAG"
           rm update-changelog.py
 
@@ -194,7 +194,7 @@ jobs:
       - name: Get changelog body for release notes
         if: ${{ !contains(github.ref, 'rc') }}
         run: |
-          wget https://raw.githubusercontent.com/scikit-package/release-scripts/v0/.github/workflows/get-latest-changelog.py
+          wget https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/get-latest-changelog.py
           python get-latest-changelog.py "$TAG"
           rm get-latest-changelog.py
 
