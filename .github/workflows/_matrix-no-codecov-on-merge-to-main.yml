@@ -57,7 +57,7 @@ jobs:
         id: get_latest_python
         run: |
           IFS=',' read -ra ADDR <<< "${{ needs.get-python-versions.outputs.python_versions }}"
-          echo "::set-output name=latest_python_version::${ADDR[-1]}"
+          echo "latest_python_version=${ADDR[-1]}" >> "$GITHUB_OUTPUT"
 
       - name: Check out ${{ inputs.project }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
