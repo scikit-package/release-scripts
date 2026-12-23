@@ -4,6 +4,14 @@ Release notes
 
 .. current developments
 
+0.2.1
+=====
+
+**Fixed:**
+
+* Write the latest Python version to ``GITHUB_OUTPUT`` in the matrix workflows, so they no longer use the deprecated ``set-output`` command.
+
+
 0.2.0
 =====
 
