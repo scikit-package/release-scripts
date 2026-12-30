@@ -1,7 +1,7 @@
 # Deprecated name of _matrix-and-codecov.yml, kept so that existing callers keep
 # working. This file only forwards its inputs to _matrix-and-codecov.yml.
 # Change the inputs and their defaults in both files together.
-name: CI
+name: Matrix and Codecov
 
 on:
   workflow_call:
