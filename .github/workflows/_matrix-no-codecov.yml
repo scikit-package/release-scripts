@@ -1,3 +1,6 @@
+# The inputs are repeated in _matrix-no-codecov-on-merge-to-main.yml,
+# the deprecated name of this workflow. Change the inputs and their defaults
+# in both files together.
 name: CI
 
 on:
