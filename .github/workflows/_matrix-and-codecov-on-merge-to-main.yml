@@ -1,0 +1,61 @@
+# Deprecated name of _matrix-and-codecov.yml, kept so that existing callers keep
+# working. This file only forwards its inputs to _matrix-and-codecov.yml.
+# Change the inputs and their defaults in both files together.
+name: CI
+
+on:
+  workflow_call:
+    inputs:
+      submodules:
+        description: 'Submodules to check out: false, true, or recursive'
+        default: 'false'
+        required: false
+        type: string
+      project:
+        description: 'Name of the project to test'
+        default: 'PROJECT_NAME'
+        required: false
+        type: string
+      python_versions:
+          description: 'Comma-separated list of Python versions to test within matrix CI, e.g., "3.13, 3.14". If not provided, versions will be read from pyproject.toml'
+          default: ""
+          required: false
+          type: string
+      c_extension:
+        description: 'Whether the project has a C extension'
+        default: false
+        required: false
+        type: boolean
+      headless:
+        description: 'Whether to run headless tests'
+        default: false
+        required: false
+        type: boolean
+      run:
+        description: 'Extra CLI commands to run after installing the project'
+        default: 'echo "No extra commands"'
+        required: false
+        type: string
+      upload_coverage:
+        description: 'Upload coverage to Codecov from within this workflow. Set to false for callers in a different GitHub organization, where cross-org secret passing is unsupported. Those callers should instead add a separate upload-coverage job using the coverage-report artifact produced here.'
+        default: true
+        required: false
+        type: boolean
+    secrets:
+      CODECOV_TOKEN:
+        description: 'Codecov token'
+        required: false
+
+jobs:
+  matrix-coverage:
+    uses: ./.github/workflows/_matrix-and-codecov.yml
+    with:
+      submodules: ${{ inputs.submodules }}
+      project: ${{ inputs.project }}
+      python_versions: ${{ inputs.python_versions }}
+      c_extension: ${{ inputs.c_extension }}
+      headless: ${{ inputs.headless }}
+      run: ${{ inputs.run }}
+      upload_coverage: ${{ inputs.upload_coverage }}
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
