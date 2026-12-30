@@ -1,4 +1,7 @@
-name: CI
+# Deprecated name of _matrix-and-codecov.yml, kept so that existing callers keep
+# working. This file only forwards its inputs to _matrix-and-codecov.yml.
+# Change the inputs and their defaults in both files together.
+name: Matrix and Codecov
 
 on:
   workflow_call:
@@ -44,92 +47,15 @@ on:
         required: false
 
 jobs:
-  get-python-versions:
-    uses: ./.github/workflows/_get-python-versions.yml
+  matrix-coverage:
+    uses: ./.github/workflows/_matrix-and-codecov.yml
     with:
+      submodules: ${{ inputs.submodules }}
+      project: ${{ inputs.project }}
       python_versions: ${{ inputs.python_versions }}
-
-  coverage:
-    needs: get-python-versions
-    defaults:
-      run:
-        shell: bash -l {0}
-
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
-        python-version: ${{ fromJson(needs.get-python-versions.outputs.python_versions_json) }}
-    steps:
-      - name: Get the latest Python version from the matrix
-        id: get_latest_python
-        run: |
-          IFS=',' read -ra ADDR <<< "${{ needs.get-python-versions.outputs.python_versions }}"
-          echo "::set-output name=latest_python_version::${ADDR[-1]}"
-
-      - name: Check out ${{ inputs.project }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: ${{ inputs.submodules }}
-
-      - name: Initialize miniconda
-        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
-        with:
-          activate-environment: test
-          channels: conda-forge
-          auto-update-conda: true
-          auto-activate: false
-          python-version: ${{ matrix.python-version }}
-
-      - name: Conda config
-        run: >-
-          conda config --set always_yes yes
-          --set changeps1 no
-
-      - name: Install ${{ inputs.project }} and requirements
-        run: |
-          conda install --file requirements/conda.txt
-          conda install --file requirements/tests.txt
-          if ${{ inputs.c_extension }}; then
-            conda install --file requirements/build.txt
-          fi
-          conda install pip
-          python -m pip install . --no-deps
-
-      - name: Run extra user-defined CLI commands
-        run: |
-          echo "${{ inputs.run }}" > user-commands.sh
-          bash user-commands.sh
-
-      - name: Start Xvfb for ubuntu-latest only
-        if: matrix.os == 'ubuntu-latest' && inputs.headless
-        run: |
-          sudo apt-get install -y xvfb
-          export DISPLAY=:99
-          Xvfb :99 -screen 0 1024x768x16 &
-
-      - name: Validate ${{ inputs.project }}
-        run: |
-          if [[ "${{ matrix.os }}" == "ubuntu-latest" && "${{ inputs.headless }}" == "true" ]]; then
-            export DISPLAY=:99
-          fi
-          pytest --cov
-          coverage report -m
-          coverage xml
-
-      - name: Upload coverage report artifact
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == steps.get_latest_python.outputs.latest_python_version
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-report
-          path: coverage.xml
-          retention-days: 1
-
-      - name: Upload coverage to Codecov
-        if: inputs.upload_coverage && matrix.os == 'ubuntu-latest' && matrix.python-version == steps.get_latest_python.outputs.latest_python_version
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-        with:
-          slug: ${{ github.repository }}
+      c_extension: ${{ inputs.c_extension }}
+      headless: ${{ inputs.headless }}
+      run: ${{ inputs.run }}
+      upload_coverage: ${{ inputs.upload_coverage }}
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
