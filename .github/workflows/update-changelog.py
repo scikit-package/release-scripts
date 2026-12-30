@@ -1,70 +1,167 @@
-import os
+"""Move the news items in the news directory into CHANGELOG.rst.
+
+Run ``python update-changelog.py <tag>`` in the top folder of a
+repository to add the news items under a heading for ``<tag>`` in
+CHANGELOG.rst and to remove the news files.
+
+Run ``python update-changelog.py <tag> --check`` to read the news files
+and print the section that would be added, without changing any file.
+The tag can be left out with ``--check``.
+"""
+
 import sys
-from glob import glob
+from pathlib import Path
 
-# Get the GitHub reference passed as an argument
-tag = sys.argv[1]
+NEWS_DIR_PATH = Path("news")
+CHANGELOG_PATH = Path("CHANGELOG.rst")
+CHANGELOG_HEADER = ".. current developments"
+TEMPLATE_NAME = "TEMPLATE.rst"
+CATEGORIES = (
+    "Added",
+    "Changed",
+    "Deprecated",
+    "Removed",
+    "Fixed",
+    "Security",
+)
+HOW_TO_FIX = (
+    "Please copy the headings from news/TEMPLATE.rst, which are "
+    + ", ".join(f"**{category}:**" for category in CATEGORIES)
+    + ", and write each news item below one of them as '* <news item>'."
+)
 
-# Store category data
-news_items = {
-    "Added": [],
-    "Changed": [],
-    "Deprecated": [],
-    "Removed": [],
-    "Fixed": [],
-    "Security": [],
-}
+
+def _is_heading(line):
+    return line.startswith("**") and line.endswith(":**")
 
 
 def extract_news_items(file_path):
-    """Extract news bullet points under each category for each .rst
-    file."""
-    with open(file_path, "r") as file:
-        for line in file:
-            line = line.strip()
+    """Return the news items in a news file.
 
-            # Skip lines indicating no news
-            if line.lower().startswith("* no news"):
-                continue
+    Parameters
+    ----------
+    file_path : Path
+        The path to the news file.
 
-            # Check if the line is a category header
-            if line.startswith("**") and line.endswith(":**"):
-                current_category = line.strip("**:").strip()
+    Returns
+    -------
+    dict
+        The lines of the news items for each category that has any, in
+        the order of the file.
 
-            # Only add if the line is not empty and not a category header
-            elif (
-                current_category
-                and line
-                and not line.startswith("* <news item>")
-            ):
-                news_items[current_category].append(line)
-
-
-def write_merged_file():
-    """Add the news items under the "..
-
-    current developments" section.
+    Raises
+    ------
+    ValueError
+        If the file has text before the first heading, or a heading
+        that is not one of the categories.
     """
-    CHANGELOG_PATH = "CHANGELOG.rst"
-    CHANGELOG_HEADER = ".. current developments"
+    news_items = {}
+    current_category = None
+    skip_item = False
+    text = Path(file_path).read_text(encoding="utf-8")
+    for number, raw_line in enumerate(text.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line:
+            continue
+        if _is_heading(line):
+            current_category = line.strip("*:").strip()
+            skip_item = False
+            if current_category not in CATEGORIES:
+                raise ValueError(
+                    f"{file_path}, line {number}: '{line}' is not a "
+                    f"heading of a news file. {HOW_TO_FIX}"
+                )
+            continue
+        if current_category is None:
+            raise ValueError(
+                f"{file_path}, line {number}: '{line}' comes before the "
+                f"first heading of the news file. {HOW_TO_FIX}"
+            )
+        if line.startswith("* "):
+            # An item that says there is no news, or that was left as it
+            # is in the template, is not news.
+            skip_item = line.lower().startswith("* no news") or (
+                line.startswith("* <news item>")
+            )
+            if not skip_item:
+                # Keep the indentation of an item inside another item.
+                news_items.setdefault(current_category, []).append(
+                    raw_line.rstrip()
+                )
+        elif not skip_item:
+            # A wrapped line of an item. Indent it so that it stays part
+            # of the item in CHANGELOG.rst.
+            indented = raw_line.rstrip()
+            if not raw_line.startswith("  "):
+                indented = "  " + line
+            news_items.setdefault(current_category, []).append(indented)
+    return news_items
 
-    # Insert news
+
+def collect_news_items(news_dir_path):
+    """Return the news items of all news files for each category.
+
+    Parameters
+    ----------
+    news_dir_path : Path
+        The path to the directory with the news files.
+
+    Returns
+    -------
+    dict
+        The lines of the news items for each category.
+
+    Raises
+    ------
+    ValueError
+        If one of the news files cannot be read as a news file.
+    """
+    news_items = {category: [] for category in CATEGORIES}
+    for file_path in sorted(Path(news_dir_path).glob("*.rst")):
+        if file_path.name == TEMPLATE_NAME:
+            continue
+        for category, items in extract_news_items(file_path).items():
+            news_items[category].extend(items)
+    return news_items
+
+
+def format_news(tag, news_items):
+    """Return the section of CHANGELOG.rst for the tag.
+
+    Parameters
+    ----------
+    tag : str
+        The tag of the release, which is the heading of the section.
+    news_items : dict
+        The lines of the news items for each category.
+
+    Returns
+    -------
+    str
+        The section, with the categories in alphabetical order.
+    """
     new_news_content = f"\n{tag}\n=====\n\n"
     for category_name in sorted(news_items.keys()):
         items = news_items[category_name]
         if items:
-            # Add category name e.g. Added, Changed, etc.
             new_news_content += f"**{category_name}:**\n\n"
-            for item in items:
-                # Add each item in the category
-                new_news_content += f"{item}\n"
+            new_news_content += "".join(f"{item}\n" for item in items)
             new_news_content += "\n"
+    return new_news_content
 
-    # Read CHANGELOG.rst
-    with open(CHANGELOG_PATH, "r") as file:
-        current_content = file.read()
 
-    # Find the position to insert news after ".. current developments"
+def write_merged_file(new_news_content, changelog_path):
+    """Add the section below ".. current developments" in CHANGELOG.rst.
+
+    Parameters
+    ----------
+    new_news_content : str
+        The section to add.
+    changelog_path : Path
+        The path to CHANGELOG.rst.
+    """
+    changelog_path = Path(changelog_path)
+    current_content = changelog_path.read_text(encoding="utf-8")
     insert_position = (
         current_content.find(CHANGELOG_HEADER) + len(CHANGELOG_HEADER) + 1
     )
@@ -73,38 +170,47 @@ def write_merged_file():
         + new_news_content
         + current_content[insert_position:]
     )
-
-    # Write the updated content back to the file
-    with open(CHANGELOG_PATH, "w") as file:
-        file.write(final_content)
-
-    return new_news_content
+    changelog_path.write_text(final_content, encoding="utf-8")
 
 
 def remove_news_rst_files(news_dir_path):
-    """Remove .rst files in the news directory except TEMPLATE.rst."""
-    rst_files = os.listdir(news_dir_path)
-    for file_name in rst_files:
-        rst_file_path = os.path.join(news_dir_path, file_name)
-        if file_name.endswith(".rst") and file_name != "TEMPLATE.rst":
-            os.remove(rst_file_path)
+    """Remove the .rst files in the news directory except TEMPLATE.rst.
+
+    Parameters
+    ----------
+    news_dir_path : Path
+        The path to the directory with the news files.
+    """
+    for file_path in Path(news_dir_path).glob("*.rst"):
+        if file_path.name != TEMPLATE_NAME:
+            file_path.unlink()
 
 
-if __name__ == "__main__":
-    NEWS_DIR_PATH = "news"
+def main(arguments):
+    check_only = "--check" in arguments
+    tags = [argument for argument in arguments if argument != "--check"]
+    if not tags and not check_only:
+        raise SystemExit(
+            "No tag was given. Please run "
+            "'python update-changelog.py <tag>', or "
+            "'python update-changelog.py --check' to only read the news "
+            "files."
+        )
+    tag = tags[0] if tags else "unreleased"
 
-    # Get all news .rst files
-    news_rst_files = glob(os.path.join(NEWS_DIR_PATH, "*.rst"))
+    try:
+        news_items = collect_news_items(NEWS_DIR_PATH)
+    except ValueError as error:
+        raise SystemExit(f"The news files could not be read. {error}")
+    new_news_content = format_news(tag, news_items)
 
-    # Extract and store news items into a single dictionary
-    for rst_file in news_rst_files:
-        extract_news_items(rst_file)
-
-    # Add news under ".. current developments"
-    new_news_content = write_merged_file()
-
-    # Remove all .rst files in the news directory except TEMPLATE.rst
-    remove_news_rst_files(NEWS_DIR_PATH)
+    if not check_only:
+        write_merged_file(new_news_content, CHANGELOG_PATH)
+        remove_news_rst_files(NEWS_DIR_PATH)
 
     # Print for debugging
     print(new_news_content)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
