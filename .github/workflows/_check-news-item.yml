@@ -11,8 +11,9 @@ on:
 
 jobs:
   build:
-    # The check only reads the list of files in the PR, so it also works with
-    # the read-only token that a `pull_request` run from a fork is given.
+    # The check only reads the list of files in the PR and the news files, so
+    # it also works with the read-only token that a `pull_request` run from a
+    # fork is given.
     permissions:
       pull-requests: read
       contents: read
@@ -31,3 +32,14 @@ jobs:
             echo "::error title=No news file found::This pull request does not add a news file. Please copy news/TEMPLATE.rst to a new file, such as news/<branch-name>.rst, describe your change under the section that fits it, and push the file to this pull request. For details see https://scikit-package.github.io/scikit-package/snippets/news-file-format.html#how-do-i-create-a-news-file"
             exit 1
           fi
+
+      - name: Check out ${{ inputs.project }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Read every news file as the release does, so that a file that would
+      # stop the changelog update of the next release fails here instead.
+      - name: Check the format of the news files
+        run: |
+          wget https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/update-changelog.py
+          python update-changelog.py --check
+          rm update-changelog.py

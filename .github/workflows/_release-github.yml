@@ -18,6 +18,18 @@ jobs:
     if: ${{ contains(github.ref, 'rc') }}
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A pre-release does not update CHANGELOG.rst. Read the news files as
+      # the full release does, without changing them, so that a news file
+      # that would stop the full release stops the pre-release instead.
+      - name: Check the format of the news files
+        run: |
+          wget https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/update-changelog.py
+          python update-changelog.py "${{ github.ref_name }}" --check
+          rm update-changelog.py
+
       - name: Generate GH release notes for pre-release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
