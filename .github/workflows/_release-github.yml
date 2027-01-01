@@ -31,7 +31,7 @@ jobs:
           rm update-changelog.py
 
       - name: Generate GH release notes for pre-release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           prerelease: true
           generate_release_notes: true
@@ -103,7 +103,7 @@ jobs:
           wget https://raw.githubusercontent.com/${{ job.workflow_repository }}/${{ job.workflow_sha }}/.github/workflows/get-latest-changelog.py
           python get-latest-changelog.py "${{ github.ref_name }}"
       - name: Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           body_path: CHANGELOG.txt
           token: ${{ secrets.GITHUB_TOKEN }}
